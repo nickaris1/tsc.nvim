@@ -83,7 +83,11 @@ local function format_notification_msg(msg, spinner_idx)
   return string.format(" %s %s ", config.spinner[spinner_idx], msg)
 end
 
-M.run = function()
+--- @class RunParams
+--- @field force_monorepo_mode boolean
+
+--- @param params RunParams?
+M.run = function(params)
   -- Closed over state
   local tsc = config.bin_path or utils.find_tsc_bin(config.bin_name)
   local errors = {}
@@ -107,7 +111,8 @@ M.run = function()
     return
   end
 
-  local configs_to_run = utils.find_tsconfigs(config.run_as_monorepo)
+  local configs_to_run =
+    utils.find_tsconfigs((params and params.force_monorepo_mode) or config.run_as_monorepo or false)
 
   if #configs_to_run > 0 and not config.run_as_monorepo then
     M.stop()
@@ -337,6 +342,13 @@ function M.setup(opts)
   vim.api.nvim_create_user_command("TSC", function()
     M.run()
   end, { desc = "Run `tsc` asynchronously and load the results into a qflist", force = true })
+
+  vim.api.nvim_create_user_command("TSCMono", function()
+    M.run({ force_monorepo_mode = true })
+  end, {
+    desc = "Run `tsc` for all the typescript projects in the monorepo",
+    force = true,
+  })
 
   vim.api.nvim_create_user_command("TSCStop", function()
     M.stop()
